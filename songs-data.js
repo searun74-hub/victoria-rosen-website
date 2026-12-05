@@ -26,7 +26,7 @@ const SONGS = [
   {
     "slug": "zmn-lishon",
     "title": "זמן לישון",
-    "performer": "נועה סונו (AI)",
+    "performer": "נועה (AI)",
     "tags": [
       "שיר לילדים",
       "שיר ערש",

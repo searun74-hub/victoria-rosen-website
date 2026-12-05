@@ -1,4 +1,8 @@
 <!DOCTYPE html><html class="light" lang="he" dir="rtl"><head><meta charset="utf-8">
+<script>
+// קישור שיתוף לשיר שעוד אין לו דף שיתוף (s/<slug>/): מעבירים ישר לדף השיר
+(function () { var m = location.pathname.match(/^\/s\/([a-z0-9-]+)\/?$/); if (m) location.replace('/song.html?slug=' + m[1]); })();
+</script>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"><title>הדף לא נמצא | ויקטוריה רוזן</title>
 <link rel="icon" type="image/png" href="/LOGO.png">
 <meta name="robots" content="noindex, follow">

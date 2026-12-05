@@ -40,7 +40,7 @@ const SONGS = [
     "lyricsExcerpt": "לשמיים בא הערב הוא ידליק כוכב\nהכוכב זוהר דולק אז זמן לישון עכשיו\n\nחושך כבר בחלון כמו חתול שחור\nלילה בא לקטוף כוכב ולכבות האור\n\nהענן שבשמיים רך כמו שמיכה\nלא לדאוג, זה לא נורא\nאם חלום לא בא\n\nרק לזכור דבר אחד שמעשים טובים\nילמדו תמיד כיצד החלומות באים\n\nלשמיים בא הערב הוא ידליק כוכב",
     "youtubeId": null,
     "audioSrc": "audio/zmn-lishon.mp3",
-    "coverImage": "covers/zmn-lishon.png",
+    "coverImage": "covers/zmn-lishon.jpg",
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-primary/40 to-tertiary/40",

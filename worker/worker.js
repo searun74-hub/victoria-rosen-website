@@ -298,7 +298,7 @@ async function getSongs(env, session) {
 }
 
 const FIELDS = ['slug', 'title', 'performer', 'tags', 'credits', 'blurb', 'lyricsExcerpt',
-  'youtubeId', 'audioSrc', 'coverImage', 'duration', 'priceNote', 'thumbGradient', 'hidden'];
+  'youtubeId', 'audioSrc', 'coverImage', 'duration', 'priceNote', 'thumbGradient', 'hidden', 'featured'];
 
 function str(v, max, name) {
   if (v == null) return '';
@@ -348,7 +348,8 @@ function validateSongs(songs) {
       duration: raw.duration == null ? null : str(raw.duration, 20, 'אורך'),
       priceNote: str(raw.priceNote, LIMITS.text.priceNote, 'מחיר') || 'לפי פנייה',
       thumbGradient: raw.thumbGradient || 'from-primary/40 to-tertiary/40',
-      hidden: !!raw.hidden
+      hidden: !!raw.hidden,
+      featured: !!raw.featured   // אחד משלושת השירים בדף הבית
     };
   });
 }
@@ -391,17 +392,51 @@ function escHtml(v) {
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function shareImage(s) {
-  if (s.youtubeId) return `https://img.youtube.com/vi/${s.youtubeId}/hqdefault.jpg`;
+/* תמונה גדולה ורחבה (1280x720) כשיש לסרטון כזו, אחרת הרגילה */
+function shareImage(s, maxres) {
+  if (s.youtubeId) {
+    return maxres
+      ? { url: `https://img.youtube.com/vi/${s.youtubeId}/maxresdefault.jpg`, size: [1280, 720] }
+      : { url: `https://img.youtube.com/vi/${s.youtubeId}/hqdefault.jpg`, size: [480, 360] };
+  }
   // וואטסאפ ופייסבוק לא מציגים SVG
-  if (s.coverImage && !s.coverImage.endsWith('.svg')) return `${SITE}/${s.coverImage}`;
-  return `${SITE}/victoria.jpeg`;
+  if (s.coverImage && !s.coverImage.endsWith('.svg')) return { url: `${SITE}/${s.coverImage}`, size: null };
+  return { url: `${SITE}/victoria.jpeg`, size: null };
 }
 
-function buildSharePage(s) {
+/* בתצוגה המקדימה רק המשפט הראשון של התיאור, עד 90 תווים: נחתך בפסיק האחרון
+   כדי שייקרא כמשפט שלם, ורק אם אין פסיק מתאים — במילה האחרונה עם "…" */
+function shareDescription(blurb) {
+  const text = String(blurb || '').trim();
+  if (!text) return 'שיר מקורי מאת ויקטוריה רוזן.';
+  let first = text.split(/\s[—–-]\s|(?<=[.!?])\s/)[0];
+  if (first.length > 90) {
+    const cut = first.slice(0, 90);
+    const comma = cut.lastIndexOf(',');
+    const space = cut.lastIndexOf(' ');
+    first = comma >= 40 ? cut.slice(0, comma) : cut.slice(0, space > 40 ? space : 90) + '…';
+  }
+  return first;
+}
+
+async function hasMaxres(youtubeId) {
+  if (!youtubeId) return false;
+  try {
+    const res = await fetch(`https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`, { method: 'HEAD' });
+    return res.ok;
+  } catch (_e) {
+    return false;
+  }
+}
+
+function buildSharePage(s, maxres) {
   const title = escHtml(s.title + ' | ויקטוריה רוזן');
-  const desc = escHtml(s.blurb || 'שיר מקורי מאת ויקטוריה רוזן.');
-  const image = escHtml(shareImage(s));
+  const desc = escHtml(shareDescription(s.blurb));
+  const img = shareImage(s, maxres);
+  const image = escHtml(img.url);
+  const imageSize = img.size
+    ? `\n<meta property="og:image:width" content="${img.size[0]}">\n<meta property="og:image:height" content="${img.size[1]}">`
+    : '';
   const shareUrl = `${SITE}/${SHARE_DIR}/${s.slug}/`;
   const songUrl = `${SITE}/song.html?slug=${s.slug}`;
   return `<!DOCTYPE html>
@@ -417,7 +452,7 @@ function buildSharePage(s) {
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${shareUrl}">
-<meta property="og:image" content="${image}">
+<meta property="og:image" content="${image}">${imageSize}
 <meta property="og:locale" content="he_IL">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
@@ -436,7 +471,8 @@ function buildSharePage(s) {
 async function shareFiles(env, session, songs) {
   const visible = songs.filter(s => !s.hidden);
   const wanted = new Set(visible.map(s => `${SHARE_DIR}/${s.slug}/index.html`));
-  const files = visible.map(s => ({ path: `${SHARE_DIR}/${s.slug}/index.html`, content: buildSharePage(s) }));
+  const maxres = await Promise.all(visible.map(s => hasMaxres(s.youtubeId)));
+  const files = visible.map((s, i) => ({ path: `${SHARE_DIR}/${s.slug}/index.html`, content: buildSharePage(s, maxres[i]) }));
 
   let existing = [];
   try {

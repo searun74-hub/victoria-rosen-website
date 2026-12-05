@@ -47,7 +47,7 @@ FILE_HEADER = (
 )
 
 FIELDS = ["slug", "title", "performer", "tags", "credits", "blurb", "lyricsExcerpt",
-          "youtubeId", "audioSrc", "coverImage", "duration", "priceNote", "thumbGradient", "hidden"]
+          "youtubeId", "audioSrc", "coverImage", "duration", "priceNote", "thumbGradient", "hidden", "featured"]
 
 MAX_AUDIO = 25 * 1024 * 1024
 MAX_COVER = 3 * 1024 * 1024
@@ -111,6 +111,7 @@ def validate(songs):
             "priceNote": raw.get("priceNote") or "לפי פנייה",
             "thumbGradient": raw.get("thumbGradient") or "from-primary/40 to-tertiary/40",
             "hidden": bool(raw.get("hidden")),
+            "featured": bool(raw.get("featured")),  # אחד משלושת השירים בדף הבית
         })
     return clean
 
@@ -174,19 +175,53 @@ def esc_html(v):
              .replace('"', "&quot;").replace("'", "&#39;"))
 
 
-def share_image(s):
+def share_image(s, maxres):
+    """תמונה גדולה ורחבה (1280x720) כשיש לסרטון כזו, אחרת הרגילה."""
     if s.get("youtubeId"):
-        return "https://img.youtube.com/vi/%s/hqdefault.jpg" % s["youtubeId"]
+        if maxres:
+            return "https://img.youtube.com/vi/%s/maxresdefault.jpg" % s["youtubeId"], (1280, 720)
+        return "https://img.youtube.com/vi/%s/hqdefault.jpg" % s["youtubeId"], (480, 360)
     cover = s.get("coverImage")
     if cover and not cover.endswith(".svg"):   # וואטסאפ ופייסבוק לא מציגים SVG
-        return "%s/%s" % (SITE, cover)
-    return SITE + "/victoria.jpeg"
+        return "%s/%s" % (SITE, cover), None
+    return SITE + "/victoria.jpeg", None
 
 
-def build_share_page(s):
+def share_description(blurb):
+    """בתצוגה המקדימה רק המשפט הראשון של התיאור, עד 90 תווים: נחתך בפסיק האחרון
+    כדי שייקרא כמשפט שלם, ורק אם אין פסיק מתאים — במילה האחרונה עם "…"."""
+    text = (blurb or "").strip()
+    if not text:
+        return "שיר מקורי מאת ויקטוריה רוזן."
+    first = re.split(r"\s[—–-]\s|(?<=[.!?])\s", text)[0]
+    if len(first) > 90:
+        cut = first[:90]
+        comma = cut.rfind(",")
+        sp = cut.rfind(" ")
+        first = cut[:comma] if comma >= 40 else cut[:sp if sp > 40 else 90] + "…"
+    return first
+
+
+def has_maxres(youtube_id):
+    if not youtube_id:
+        return False
+    import urllib.request
+    try:
+        req = urllib.request.Request(
+            "https://img.youtube.com/vi/%s/maxresdefault.jpg" % youtube_id, method="HEAD")
+        with urllib.request.urlopen(req, timeout=10) as res:
+            return res.status == 200
+    except Exception:
+        return False
+
+
+def build_share_page(s, maxres):
     title = esc_html(s["title"] + " | ויקטוריה רוזן")
-    desc = esc_html(s.get("blurb") or "שיר מקורי מאת ויקטוריה רוזן.")
-    image = esc_html(share_image(s))
+    desc = esc_html(share_description(s.get("blurb")))
+    url, size = share_image(s, maxres)
+    image = esc_html(url)
+    image_size = ('\n<meta property="og:image:width" content="%d">\n'
+                  '<meta property="og:image:height" content="%d">' % size) if size else ""
     slug = s["slug"]
     share_url = "%s/s/%s/" % (SITE, slug)
     song_url = "%s/song.html?slug=%s" % (SITE, slug)
@@ -203,7 +238,7 @@ def build_share_page(s):
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{share_url}">
-<meta property="og:image" content="{image}">
+<meta property="og:image" content="{image}">{image_size}
 <meta property="og:locale" content="he_IL">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}">
@@ -231,7 +266,7 @@ def write_share_pages(songs):
         if s.get("hidden"):
             continue
         target = os.path.join(SHARE_DIR, s["slug"], "index.html")
-        content = build_share_page(s)
+        content = build_share_page(s, has_maxres(s.get("youtubeId")))
         try:
             if io.open(target, encoding="utf-8").read() == content:
                 continue

@@ -380,6 +380,75 @@ function buildSitemap(current, songs) {
   return head + nonSong.concat(songEntries).join('\n') + '\n</urlset>\n';
 }
 
+/* ---------- דפי שיתוף ----------
+   דף השיר ממלא את שם השיר והתמונה רק בדפדפן, ווואטסאפ ופייסבוק לא מריצים JS.
+   לכן לכל שיר גלוי יש דף סטטי קטן ב-s/<slug>/ עם התגיות הנכונות, שמעביר מיד לדף השיר.
+   אותה תבנית בדיוק קיימת גם ב-admin-local.py — שינוי באחת מחייב שינוי בשנייה. */
+const SHARE_DIR = 's';
+
+function escHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function shareImage(s) {
+  if (s.youtubeId) return `https://img.youtube.com/vi/${s.youtubeId}/hqdefault.jpg`;
+  // וואטסאפ ופייסבוק לא מציגים SVG
+  if (s.coverImage && !s.coverImage.endsWith('.svg')) return `${SITE}/${s.coverImage}`;
+  return `${SITE}/victoria.jpeg`;
+}
+
+function buildSharePage(s) {
+  const title = escHtml(s.title + ' | ויקטוריה רוזן');
+  const desc = escHtml(s.blurb || 'שיר מקורי מאת ויקטוריה רוזן.');
+  const image = escHtml(shareImage(s));
+  const shareUrl = `${SITE}/${SHARE_DIR}/${s.slug}/`;
+  const songUrl = `${SITE}/song.html?slug=${s.slug}`;
+  return `<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title}</title>
+<meta name="description" content="${desc}">
+<link rel="canonical" href="${songUrl}">
+<meta property="og:type" content="music.song">
+<meta property="og:site_name" content="ויקטוריה רוזן">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${desc}">
+<meta property="og:url" content="${shareUrl}">
+<meta property="og:image" content="${image}">
+<meta property="og:locale" content="he_IL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${desc}">
+<meta name="twitter:image" content="${image}">
+<script>location.replace('../../song.html?slug=${s.slug}');</script>
+</head>
+<body style="font-family:sans-serif;text-align:center;padding:3rem">
+<p><a href="../../song.html?slug=${s.slug}">${escHtml(s.title)}: לדף השיר</a></p>
+</body>
+</html>
+`;
+}
+
+/* כל דפי השיתוף שצריכים להיות, ומחיקה של דפים לשירים שהוסתרו או נמחקו */
+async function shareFiles(env, session, songs) {
+  const visible = songs.filter(s => !s.hidden);
+  const wanted = new Set(visible.map(s => `${SHARE_DIR}/${s.slug}/index.html`));
+  const files = visible.map(s => ({ path: `${SHARE_DIR}/${s.slug}/index.html`, content: buildSharePage(s) }));
+
+  let existing = [];
+  try {
+    existing = await gh(env, session, `contents/${SHARE_DIR}?ref=${env.GITHUB_BRANCH}`);
+  } catch (_e) { /* התיקייה עוד לא קיימת */ }
+  for (const entry of Array.isArray(existing) ? existing : []) {
+    const path = `${SHARE_DIR}/${entry.name}/index.html`;
+    if (entry.type === 'dir' && !wanted.has(path)) files.push({ path, remove: true });
+  }
+  return files;
+}
+
 /* קומיט אחד שנוגע בכמה קבצים, כדי שהשירים וה-sitemap לא ייפרדו לעולם */
 async function commitFiles(env, session, files, message) {
   const ref = await gh(env, session, `git/ref/heads/${env.GITHUB_BRANCH}`);
@@ -390,7 +459,10 @@ async function commitFiles(env, session, files, message) {
     method: 'POST',
     body: JSON.stringify({
       base_tree: baseCommit.tree.sha,
-      tree: files.map(f => ({ path: f.path, mode: '100644', type: 'blob', content: f.content }))
+      // sha: null מוחק את הקובץ מהעץ
+      tree: files.map(f => f.remove
+        ? { path: f.path, mode: '100644', type: 'blob', sha: null }
+        : { path: f.path, mode: '100644', type: 'blob', content: f.content })
     })
   });
 
@@ -427,11 +499,15 @@ async function putSongs(request, env, session) {
     const after = buildSitemap(before, songs);
     if (after !== before) files.push({ path: SITEMAP_PATH, content: after });
   } catch (_e) { /* אין sitemap או שלא ניתן לקרוא אותו */ }
+  const sitemapUpdated = files.length > 1;
+
+  // דפי השיתוף נבנים מחדש בכל פרסום. דף שלא השתנה לא יוצר שינוי בקומיט.
+  files.push(...await shareFiles(env, session, songs));
 
   await commitFiles(env, session, files, message);
 
   const updated = await gh(env, session, `contents/${DATA_PATH}?ref=${env.GITHUB_BRANCH}`);
-  return { ok: true, sha: updated.sha, sitemapUpdated: files.length > 1 };
+  return { ok: true, sha: updated.sha, sitemapUpdated };
 }
 
 /* ---------- העלאת קבצים ---------- */

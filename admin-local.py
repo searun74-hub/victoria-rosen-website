@@ -12,6 +12,9 @@ commit ו-push ל-GitHub, כך שהאתר מתעדכן תוך כדקה.
     set PUSH=0 && python admin-local.py        (Windows)
     PUSH=0 python admin-local.py               (Mac/Linux)
 
+אחרי עריכה ידנית של songs-data.js, לבנות מחדש את דפי השיתוף (s/<slug>/):
+    python admin-local.py --share-pages
+
 השרת מאזין רק למחשב הזה (127.0.0.1) ואינו נגיש מהרשת.
 """
 
@@ -33,6 +36,7 @@ PORT = int(os.environ.get("PORT", 8745))
 PUSH = os.environ.get("PUSH", "1") != "0"
 DATA_FILE = os.path.join(ROOT, "songs-data.js")
 SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
+SHARE_DIR = os.path.join(ROOT, "s")
 SITE = "https://rozenmusic.co.il"
 
 FILE_HEADER = (
@@ -159,6 +163,84 @@ def write_sitemap(songs):
     return True
 
 
+# ---------- דפי שיתוף ----------
+# דף השיר ממלא את שם השיר והתמונה רק בדפדפן, ווואטסאפ ופייסבוק לא מריצים JS.
+# לכן לכל שיר גלוי יש דף סטטי קטן ב-s/<slug>/ עם התגיות הנכונות, שמעביר מיד לדף השיר.
+# אותה תבנית בדיוק קיימת גם ב-worker/worker.js — שינוי באחת מחייב שינוי בשנייה.
+
+def esc_html(v):
+    v = "" if v is None else str(v)
+    return (v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+             .replace('"', "&quot;").replace("'", "&#39;"))
+
+
+def share_image(s):
+    if s.get("youtubeId"):
+        return "https://img.youtube.com/vi/%s/hqdefault.jpg" % s["youtubeId"]
+    cover = s.get("coverImage")
+    if cover and not cover.endswith(".svg"):   # וואטסאפ ופייסבוק לא מציגים SVG
+        return "%s/%s" % (SITE, cover)
+    return SITE + "/victoria.jpeg"
+
+
+def build_share_page(s):
+    title = esc_html(s["title"] + " | ויקטוריה רוזן")
+    desc = esc_html(s.get("blurb") or "שיר מקורי מאת ויקטוריה רוזן.")
+    image = esc_html(share_image(s))
+    slug = s["slug"]
+    share_url = "%s/s/%s/" % (SITE, slug)
+    song_url = "%s/song.html?slug=%s" % (SITE, slug)
+    return f"""<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{song_url}">
+<meta property="og:type" content="music.song">
+<meta property="og:site_name" content="ויקטוריה רוזן">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{share_url}">
+<meta property="og:image" content="{image}">
+<meta property="og:locale" content="he_IL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{desc}">
+<meta name="twitter:image" content="{image}">
+<script>location.replace('../../song.html?slug={slug}');</script>
+</head>
+<body style="font-family:sans-serif;text-align:center;padding:3rem">
+<p><a href="../../song.html?slug={slug}">{esc_html(s["title"])}: לדף השיר</a></p>
+</body>
+</html>
+"""
+
+
+def write_share_pages(songs):
+    """כותב דף לכל שיר גלוי ומוחק דפים של שירים שהוסתרו או נמחקו."""
+    import shutil
+    wanted = {s["slug"] for s in songs if not s.get("hidden")}
+    os.makedirs(SHARE_DIR, exist_ok=True)
+    for name in os.listdir(SHARE_DIR):
+        path = os.path.join(SHARE_DIR, name)
+        if os.path.isdir(path) and name not in wanted:
+            shutil.rmtree(path)
+    for s in songs:
+        if s.get("hidden"):
+            continue
+        target = os.path.join(SHARE_DIR, s["slug"], "index.html")
+        content = build_share_page(s)
+        try:
+            if io.open(target, encoding="utf-8").read() == content:
+                continue
+        except OSError:
+            pass
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        io.open(target, "w", encoding="utf-8", newline="\n").write(content)
+
+
 def git(*args):
     return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
 
@@ -168,7 +250,7 @@ def publish_to_github(message):
     if not PUSH:
         return "השינוי נשמר במחשב בלבד (PUSH=0). כדי שיופיע באתר צריך לדחוף ל-GitHub."
     # רק הקבצים של השירים — כדי לא לגרוף לקומיט עבודה אחרת שבאמצע
-    add = git("add", "--", "songs-data.js", "sitemap.xml", "audio", "covers")
+    add = git("add", "--", "songs-data.js", "sitemap.xml", "audio", "covers", "s")
     if add.returncode != 0:
         return "השמירה הצליחה, אבל git add נכשל: " + (add.stderr or "").strip()
     commit = git("commit", "-m", message)
@@ -230,6 +312,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             raise Refused("קובץ השירים השתנה מאז שפתחתם את הדף. רעננו ונסו שוב.", 409)
         write_songs(songs)
         write_sitemap(songs)
+        write_share_pages(songs)
         message = (body.get("message") or "עדכון שירים")[:150] + "\n\nדרך דף הניהול המקומי"
         warning = publish_to_github(message)
         _, new_sha = read_songs()
@@ -277,6 +360,12 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+
+    if "--share-pages" in sys.argv:
+        songs, _ = read_songs()
+        write_share_pages(songs)
+        print("דפי השיתוף נבנו מחדש בתיקייה s/")
+        sys.exit(0)
 
     url = "http://localhost:%d/admin/" % PORT
     print("דף הניהול המקומי פועל.")

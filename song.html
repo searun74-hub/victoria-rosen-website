@@ -271,6 +271,30 @@ document.write('<scr' + 'ipt src="songs-data.js?t=' + Math.floor(Date.now() / 60
             </div>`
             : '';
 
+        // שיתוף: הקישור שנשלח הוא דף השיתוף הסטטי (s/<slug>/), כי רק בו וואטסאפ ופייסבוק
+        // רואים את שם השיר והתמונה שלו. דף השיתוף מעביר מיד לדף הזה.
+        const shareUrl = 'https://rozenmusic.co.il/s/' + encodeURIComponent(song.slug) + '/';
+        const shareText = '"' + song.title + '"' + (song.performer ? ' בביצוע ' + song.performer : '');
+        const pillClass = 'inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card text-on-surface font-headline font-bold text-sm hover:text-secondary transition-colors';
+        const shareHtml = `
+            <div class="mb-10">
+                <button type="button" id="share-btn" aria-expanded="false" aria-controls="share-options" class="inline-flex items-center gap-2 bg-on-surface text-white px-5 py-2.5 rounded-full font-headline font-bold hover:shadow-lg transition-all active:scale-95">
+                    <span class="material-symbols-outlined text-xl" aria-hidden="true">share</span> שתפו את השיר
+                </button>
+                <div id="share-options" class="hidden flex-wrap gap-2 mt-3">
+                    <a class="${pillClass}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText + '\n' + shareUrl)}">
+                        <span class="material-symbols-outlined text-lg" aria-hidden="true">chat</span> וואטסאפ
+                    </a>
+                    <a class="${pillClass}" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}">
+                        <span class="material-symbols-outlined text-lg" aria-hidden="true">thumb_up</span> פייסבוק
+                    </a>
+                    <button type="button" id="share-copy" class="${pillClass}">
+                        <span class="material-symbols-outlined text-lg" aria-hidden="true">link</span> <span id="share-copy-label">העתקת קישור</span>
+                    </button>
+                </div>
+                <p id="share-status" class="sr-only" aria-live="polite"></p>
+            </div>`;
+
         const songIndex = VISIBLE_SONGS.indexOf(song);
         const prevSong = VISIBLE_SONGS[(songIndex - 1 + VISIBLE_SONGS.length) % VISIBLE_SONGS.length];
         const nextSong = VISIBLE_SONGS[(songIndex + 1) % VISIBLE_SONGS.length];
@@ -298,7 +322,8 @@ document.write('<scr' + 'ipt src="songs-data.js?t=' + Math.floor(Date.now() / 60
             <h1 class="font-display text-6xl md:text-7xl mb-2 leading-tight">${esc(song.title)}</h1>
             ${performerHtml}
             ${creditsHtml}
-            <p class="text-on-surface/70 text-xl leading-relaxed mb-10 max-w-2xl">${esc(song.blurb)}</p>
+            <p class="text-on-surface/70 text-xl leading-relaxed mb-6 max-w-2xl">${esc(song.blurb)}</p>
+            ${shareHtml}
             <div class="mb-12">${mediaHtml}</div>
             ${lyricsHtml}
             <div class="glass-card soft-gradient rounded-xl p-10 md:p-14 text-center">
@@ -310,6 +335,59 @@ document.write('<scr' + 'ipt src="songs-data.js?t=' + Math.floor(Date.now() / 60
             </div>
             ${prevNextHtml}
         `;
+
+        // בטלפון: חלון השיתוף של המכשיר. במחשב: וואטסאפ, פייסבוק והעתקת קישור.
+        const shareBtn = document.getElementById('share-btn');
+        const shareOptions = document.getElementById('share-options');
+        const shareStatus = document.getElementById('share-status');
+        const isTouch = window.matchMedia('(pointer: coarse)').matches;
+        const toggleOptions = () => {
+            const open = shareOptions.classList.contains('hidden');
+            shareOptions.classList.toggle('hidden', !open);
+            shareOptions.classList.toggle('flex', open);
+            shareBtn.setAttribute('aria-expanded', String(open));
+        };
+        shareBtn.addEventListener('click', async () => {
+            if (isTouch && navigator.share) {
+                try {
+                    await navigator.share({ title: song.title + ' | ויקטוריה רוזן', text: shareText, url: shareUrl });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;   // המשתמש סגר את החלון
+                }
+            }
+            toggleOptions();
+        });
+        document.getElementById('share-copy').addEventListener('click', async () => {
+            const label = document.getElementById('share-copy-label');
+            let ok = false;
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                ok = true;
+            } catch (_e) {
+                // דפדפנים ישנים או חסימת הרשאה: העתקה בדרך הישנה
+                const ta = document.createElement('textarea');
+                ta.value = shareUrl;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { ok = document.execCommand('copy'); } catch (_e2) { ok = false; }
+                ta.remove();
+            }
+            if (!ok) {
+                // גם זה לא עבד: מציגים את הקישור כדי שיעתיקו ביד
+                label.textContent = shareUrl;
+                label.setAttribute('dir', 'ltr');
+                return;
+            }
+            if (ok) {
+                label.textContent = 'הקישור הועתק';
+                shareStatus.textContent = 'הקישור הועתק';
+                setTimeout(() => { label.textContent = 'העתקת קישור'; shareStatus.textContent = ''; }, 2500);
+            }
+        });
     }
 </script>
 </body></html>

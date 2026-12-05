@@ -24,6 +24,29 @@ const SONGS = [
     "hidden": false
   },
   {
+    "slug": "zmn-lishon",
+    "title": "זמן לישון",
+    "performer": "נועה סונו (AI)",
+    "tags": [
+      "שיר לילדים",
+      "שיר ערש",
+      "שירי ילדים",
+      "שירים לפני השינה",
+      "שירי ילדים מקוריים",
+      "שירי ילדים בעברית"
+    ],
+    "credits": "מילים: ירון קהלני\nלחן: ויקטוריה רוזן",
+    "blurb": "שיר ערש מקורי לילדים, שלוקח אותם לעולם קסום של כוכבים, עננים וחלומות. שיר רך ומרגיע לרגעים שלפני השינה, שמזכיר לילדים כמה טוב יש בעולם וכמה נעים לחלום.",
+    "lyricsExcerpt": "",
+    "youtubeId": null,
+    "audioSrc": "audio/zmn-lishon.mp3",
+    "coverImage": "covers/zmn-lishon.png",
+    "duration": null,
+    "priceNote": "לפי פנייה",
+    "thumbGradient": "from-primary/40 to-tertiary/40",
+    "hidden": false
+  },
+  {
     "slug": "bazman-hazeh",
     "title": "בזמן הזה",
     "performer": "אגם דגוביץ",
@@ -194,29 +217,6 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-secondary/40 to-primary/40",
-    "hidden": false
-  },
-  {
-    "slug": "zmn-lishon",
-    "title": "זמן לישון",
-    "performer": "נועה סונו (AI)",
-    "tags": [
-      "שיר לילדים",
-      "שיר ערש",
-      "שירי ילדים",
-      "שירים לפני השינה",
-      "שירי ילדים מקוריים",
-      "שירי ילדים בעברית"
-    ],
-    "credits": "מילים: ירון קהלני\nלחן: ויקטוריה רוזן",
-    "blurb": "שיר ערש מקורי לילדים, שלוקח אותם לעולם קסום של כוכבים, עננים וחלומות. שיר רך ומרגיע לרגעים שלפני השינה, שמזכיר לילדים כמה טוב יש בעולם וכמה נעים לחלום.",
-    "lyricsExcerpt": "",
-    "youtubeId": null,
-    "audioSrc": "audio/zmn-lishon.mp3",
-    "coverImage": "covers/zmn-lishon.png",
-    "duration": null,
-    "priceNote": "לפי פנייה",
-    "thumbGradient": "from-primary/40 to-tertiary/40",
     "hidden": false
   },
   {

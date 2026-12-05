@@ -274,61 +274,43 @@
 <h2 class="font-display text-6xl text-on-surface mb-4">שירים שפורסמו</h2>
 <p class="text-on-surface/80 font-headline text-xl">יצירות מקוריות שלי שיצאו כבר לעולם.</p>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-<!-- Published Song Card 1 -->
-<a href="song.html?slug=shvil-chadash" class="glass-card rounded-xl overflow-hidden bubbly-hover group block">
-<div class="relative aspect-video bg-gradient-to-br from-secondary/40 to-tertiary/40 flex items-center justify-center overflow-hidden">
-<img src="https://img.youtube.com/vi/4IqNa8KKPpw/hqdefault.jpg" alt="שביל חדש" class="absolute inset-0 w-full h-full object-cover">
-<div class="absolute inset-0 bg-black/25"></div>
-<span class="relative material-symbols-outlined text-white text-6xl drop-shadow-lg group-hover:scale-110 transition-transform" aria-hidden="true">smart_display</span>
+<div id="home-songs" class="grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+<script>
+// songs-data.js מתעדכן מדף הניהול. הפרמטר מתחלף כל דקה כדי לעקוף את המטמון של GitHub Pages.
+document.write('<scr' + 'ipt src="songs-data.js?t=' + Math.floor(Date.now() / 60000) + '"><\/scr' + 'ipt>');
+</script>
+<script>
+// שלושת השירים בדף הבית: אלה שסומנו "בדף הבית" בדף הניהול, לפי הסדר בקטלוג.
+// אם סומנו פחות משלושה, משלימים מראש הקטלוג.
+(function () {
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g,
+      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const visible = SONGS.filter(s => !s.hidden);
+    const picked = visible.filter(s => s.featured).slice(0, 3);
+    for (const s of visible) {
+        if (picked.length >= 3) break;
+        if (!picked.includes(s)) picked.push(s);
+    }
+    document.getElementById('home-songs').innerHTML = picked.map(song => `
+<a href="song.html?slug=${encodeURIComponent(song.slug)}" class="glass-card rounded-xl overflow-hidden bubbly-hover group block">
+<div class="relative aspect-video bg-gradient-to-br ${esc(song.thumbGradient)} flex items-center justify-center overflow-hidden">
+${song.youtubeId
+    ? `<img src="https://img.youtube.com/vi/${esc(song.youtubeId)}/hqdefault.jpg" alt="${esc(song.title)}" class="absolute inset-0 w-full h-full object-cover"><div class="absolute inset-0 bg-black/25"></div>`
+    : (song.coverImage ? `<img src="${esc(song.coverImage)}" alt="${esc(song.title)}" class="absolute inset-0 w-full h-full object-cover"><div class="absolute inset-0 bg-black/15"></div>` : '')}
+<span class="relative material-symbols-outlined text-white text-6xl drop-shadow-lg group-hover:scale-110 transition-transform" aria-hidden="true">${song.youtubeId ? 'smart_display' : (song.coverImage ? 'play_circle' : 'music_note')}</span>
 </div>
 <div class="p-6">
 <div class="flex flex-wrap gap-2 mb-3">
-<span class="font-headline text-xs font-bold px-3 py-1 rounded-full bg-secondary/20 text-on-surface">פופ</span>
-<span class="font-headline text-xs font-bold px-3 py-1 rounded-full bg-primary/30 text-on-surface">מעורר השראה</span>
+${(song.tags || []).slice(0, 3).map(tag => `<span class="font-headline text-xs font-bold px-3 py-1 rounded-full bg-secondary/20 text-on-surface">${esc(tag)}</span>`).join('')}
 </div>
-<h3 class="font-headline text-2xl mb-3 font-bold">שביל חדש</h3>
+<h3 class="font-headline text-2xl mb-3 font-bold">${esc(song.title)}</h3>
 <span class="inline-flex items-center gap-2 text-on-surface font-headline font-bold group-hover:text-secondary transition-colors">
                     לצפייה ולפרטים <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
 </span>
 </div>
-</a>
-<!-- Published Song Card 2 -->
-<a href="song.html?slug=kol-hamishalot-sheli" class="glass-card rounded-xl overflow-hidden bubbly-hover group block">
-<div class="relative aspect-video bg-gradient-to-br from-secondary/40 to-primary/40 flex items-center justify-center overflow-hidden">
-<img src="https://img.youtube.com/vi/UlOaUJQYpMo/hqdefault.jpg" alt="כל המשאלות שלי" class="absolute inset-0 w-full h-full object-cover">
-<div class="absolute inset-0 bg-black/25"></div>
-<span class="relative material-symbols-outlined text-white text-6xl drop-shadow-lg group-hover:scale-110 transition-transform">smart_display</span>
-</div>
-<div class="p-6">
-<div class="flex flex-wrap gap-2 mb-3">
-<span class="font-headline text-xs font-bold px-3 py-1 rounded-full bg-primary/30 text-on-surface">פופ</span>
-<span class="font-headline text-xs font-bold px-3 py-1 rounded-full bg-tertiary/20 text-on-surface">שירי ילדים</span>
-</div>
-<h3 class="font-headline text-2xl mb-3 font-bold">כל המשאלות שלי</h3>
-<span class="inline-flex items-center gap-2 text-on-surface font-headline font-bold group-hover:text-secondary transition-colors">
-                    לצפייה ולפרטים <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
-</span>
-</div>
-</a>
-<!-- Published Song Card 3 -->
-<a href="song.html?slug=chaverot-hachi-tovot-sheli" class="glass-card rounded-xl overflow-hidden bubbly-hover group block">
-<div class="relative aspect-video bg-gradient-to-br from-primary/40 to-secondary/40 flex items-center justify-center overflow-hidden">
-<img src="https://img.youtube.com/vi/p8qcQYX_UAc/hqdefault.jpg" alt="חברות הכי טובות שלי" class="absolute inset-0 w-full h-full object-cover">
-<div class="absolute inset-0 bg-black/25"></div>
-<span class="relative material-symbols-outlined text-white text-6xl drop-shadow-lg group-hover:scale-110 transition-transform">smart_display</span>
-</div>
-<div class="p-6">
-<div class="flex flex-wrap gap-2 mb-3">
-<span class="font-headline text-xs font-bold px-3 py-1 rounded-full bg-primary/30 text-on-surface">שירי ילדים</span>
-</div>
-<h3 class="font-headline text-2xl mb-3 font-bold">חברות הכי טובות שלי</h3>
-<span class="inline-flex items-center gap-2 text-on-surface font-headline font-bold group-hover:text-secondary transition-colors">
-                    לצפייה ולפרטים <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
-</span>
-</div>
-</a>
-</div>
+</a>`).join('');
+})();
+</script>
 <div class="text-center mt-12">
 <a href="songs.html" class="inline-flex items-center gap-2 bg-on-surface text-white px-8 py-4 rounded-full font-headline text-lg font-bold hover:shadow-2xl transition-all bubbly-hover">
                 צפו בכל היצירות <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>

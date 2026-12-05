@@ -99,7 +99,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-secondary/40 to-primary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": true
   },
   {
     "slug": "shvil-chadash",
@@ -117,7 +118,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-secondary/40 to-tertiary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": true
   },
   {
     "slug": "od-shniya-nesicha",
@@ -167,7 +169,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-primary/40 to-secondary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": true
   },
   {
     "slug": "hamase-sheli",

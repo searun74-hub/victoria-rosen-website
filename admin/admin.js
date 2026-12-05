@@ -116,6 +116,9 @@ async function api(path, options) {
 
 const clone = v => JSON.parse(JSON.stringify(v));
 
+/* כמה שירים מוצגים בדף הבית. אותו מספר קבוע גם ב-index.html */
+const HOME_SONGS = 3;
+
 /* מה שייכתב לאתר: הרשימה שעל המסך, בלי השירים שסומנו למחיקה */
 function songsToPublish() {
   return state.songs.filter(s => !state.removed.includes(s.slug));
@@ -247,6 +250,7 @@ function renderList() {
     if (song.audioSrc) badges.push('<span class="chip" ' + quiet + '>MP3</span>');
     if (!song.youtubeId && !song.audioSrc) badges.push('<span class="chip" ' + quiet + '>בלי האזנה</span>');
     if (!tags.length) badges.push('<span class="chip" ' + quiet + '>בלי תגיות</span>');
+    if (song.featured && !song.hidden) badges.push('<span class="chip" style="background:#d1e89b;border-color:#b5d16f">★ בדף הבית</span>');
     if (song.hidden) badges.push('<span class="chip" style="background:#2d3436;color:#fff;border-color:#2d3436">מוסתר</span>');
     if (gone) badges.push('<span class="chip" style="background:#b91c1c;color:#fff;border-color:#b91c1c">יימחק בפרסום</span>');
 
@@ -276,6 +280,12 @@ function renderList() {
             '<button class="btn btn-ghost !px-2" data-act="down" data-i="' + i + '" title="הורדה למטה" ' +
               (i === state.songs.length - 1 ? 'disabled style="opacity:.3"' : '') + '>' +
               '<span class="material-symbols-outlined text-lg" aria-hidden="true">keyboard_arrow_down</span></button>' +
+            '<button class="btn btn-ghost !px-2" data-act="feature" data-i="' + i + '" aria-pressed="' + !!song.featured + '" ' +
+              'title="' + (song.featured ? 'הורדה מדף הבית' : 'הצגה בדף הבית') + '" aria-label="' +
+              (song.featured ? 'הורדה מדף הבית' : 'הצגה בדף הבית') + '"' +
+              (song.featured ? ' style="background:#d1e89b;border-color:#b5d16f"' : '') + '>' +
+              '<span class="material-symbols-outlined text-lg" aria-hidden="true"' +
+              (song.featured ? ' style="font-variation-settings:&quot;FILL&quot; 1"' : '') + '>star</span></button>' +
             '<button class="btn btn-ghost text-sm" data-act="edit" data-i="' + i + '">עריכה</button>' +
             '<button class="btn text-sm ' + (song.hidden ? 'btn-primary !px-4 !py-2' : 'btn-ghost') +
               '" data-act="hide" data-i="' + i + '">' +
@@ -306,6 +316,23 @@ $('song-list').addEventListener('click', async e => {
     // החץ נשאר תחת האצבע גם אחרי שהשורה זזה, כדי שאפשר יהיה ללחוץ שוב
     const again = $('song-list').querySelector('button[data-act="' + act + '"][data-i="' + j + '"]');
     if (again && !again.disabled) again.focus();
+    return;
+  }
+
+  if (act === 'feature') {
+    if (!song.featured) {
+      if (song.hidden) {
+        banner('err', 'השיר מוסתר מהאתר. כדי להציג אותו בדף הבית, החזירו אותו קודם לאתר.');
+        return;
+      }
+      const onHome = songsToPublish().filter(s => s.featured && !s.hidden);
+      if (onHome.length >= HOME_SONGS) {
+        banner('err', 'בדף הבית מוצגים ' + HOME_SONGS + ' שירים, וכבר סומנו ' + onHome.length + ': ' +
+          onHome.map(s => '"' + esc(s.title) + '"').join(', ') + '. הורידו קודם אחד מהם (לחיצה על הכוכב שלו).');
+        return;
+      }
+    }
+    stage(state.songs.map(s => s.slug === song.slug ? Object.assign({}, s, { featured: !s.featured }) : s));
     return;
   }
 
@@ -350,6 +377,15 @@ function pendingChanges() {
       out.push(song.hidden
         ? { text: 'השיר "' + song.title + '" יוסתר מהאתר', short: 'הסתרת ' + song.title }
         : { text: 'השיר "' + song.title + '" יחזור לאתר', short: 'הצגת ' + song.title });
+    }
+  }
+
+  for (const song of current) {
+    const was = state.published.find(s => s.slug === song.slug);
+    if (was && !!was.featured !== !!song.featured) {
+      out.push(song.featured
+        ? { text: 'השיר "' + song.title + '" יוצג בדף הבית', short: song.title + ' בדף הבית' }
+        : { text: 'השיר "' + song.title + '" יורד מדף הבית', short: song.title + ' יורד מדף הבית' });
     }
   }
 
@@ -655,10 +691,37 @@ wireDropzone('dz-audio', 'f-audio', file => {
   refreshPreview();
 });
 
-wireDropzone('dz-cover', 'f-cover', file => {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+/* תמונת עטיפה מוקטנת ל-JPG של עד 1600 פיקסלים לפני ההעלאה: נטענת מהר באתר,
+   ווואטסאפ מציג אותה בתצוגה המקדימה של קישור (קובץ כבד הוא פשוט לא מציג). */
+function shrinkImage(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';   // רקע לבן במקום שקיפות של PNG
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(blob => {
+        if (!blob || blob.size >= file.size) return resolve(file);   // לא הרווחנו כלום
+        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+      }, 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+wireDropzone('dz-cover', 'f-cover', async picked => {
+  if (!/^image\/(jpeg|png|webp)$/.test(picked.type)) {
     $('form-error').textContent = 'אפשר להעלות תמונת JPG, PNG או WEBP.'; return;
   }
+  const file = await shrinkImage(picked);
   if (file.size > MAX_COVER) {
     $('form-error').textContent = 'התמונה גדולה מדי (' + humanSize(file.size) + '). המקסימום הוא 3 מגה.'; return;
   }
@@ -813,7 +876,8 @@ $('song-form').addEventListener('submit', async e => {
     duration: existing ? existing.duration : null,
     priceNote: existing && existing.priceNote ? existing.priceNote : 'לפי פנייה',
     thumbGradient: gradientFor(slug),
-    hidden: existing ? !!existing.hidden : false
+    hidden: existing ? !!existing.hidden : false,
+    featured: existing ? !!existing.featured : false
   };
 
   if (state.media === 'audio') {

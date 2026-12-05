@@ -235,11 +235,14 @@ document.write('<scr' + 'ipt src="songs-data.js?t=' + Math.floor(Date.now() / 60
                     <span class="material-symbols-outlined text-lg" aria-hidden="true">open_in_new</span> הסרטון לא נטען? צפו בו ישירות ביוטיוב
                 </a>`;
         } else if (song.audioSrc) {
+            // בטלפון הנגן יושב מתחת לתמונה (על תמונה קטנה הוא מסתיר את רובה), ובמסך רחב — עליה
             mediaHtml = `
-                <div class="relative aspect-video rounded-xl overflow-hidden glass-card flex items-end ${song.coverImage ? '' : 'bg-gradient-to-br ' + song.thumbGradient}">
-                    ${song.coverImage ? `<img src="${esc(song.coverImage)}" alt="${esc(song.title)}" class="absolute inset-0 w-full h-full object-cover">` : ''}
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"></div>
-                    <div class="relative w-full p-4 md:p-6">
+                <div class="relative rounded-xl overflow-hidden glass-card">
+                    <div class="relative aspect-video ${song.coverImage ? '' : 'bg-gradient-to-br ' + esc(song.thumbGradient)}">
+                        ${song.coverImage ? `<img src="${esc(song.coverImage)}" alt="${esc(song.title)}" class="absolute inset-0 w-full h-full object-cover">` : ''}
+                        <div class="hidden md:block absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"></div>
+                    </div>
+                    <div class="p-3 md:absolute md:inset-x-0 md:bottom-0 md:p-6">
                         <audio controls class="w-full" src="${esc(song.audioSrc)}">הדפדפן שלך לא תומך בנגן אודיו.</audio>
                     </div>
                 </div>`;

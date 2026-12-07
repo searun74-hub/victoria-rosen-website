@@ -21,7 +21,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-primary/40 to-tertiary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "zmn-lishon",
@@ -44,7 +45,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-primary/40 to-tertiary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": true
   },
   {
     "slug": "bazman-hazeh",
@@ -62,7 +64,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-primary/40 to-tertiary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "agdal-lenaara",
@@ -83,7 +86,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-tertiary/40 to-primary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "kol-hamishalot-sheli",
@@ -119,7 +123,7 @@ const SONGS = [
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-secondary/40 to-tertiary/40",
     "hidden": false,
-    "featured": true
+    "featured": false
   },
   {
     "slug": "od-shniya-nesicha",
@@ -135,7 +139,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-tertiary/40 to-secondary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "madrega-acheret",
@@ -151,7 +156,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-primary/40 to-secondary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "chaverot-hachi-tovot-sheli",
@@ -186,7 +192,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-secondary/40 to-tertiary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "many-dreams",
@@ -204,7 +211,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-tertiary/40 to-secondary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "halev-hagadol-shelach",
@@ -220,7 +228,8 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-secondary/40 to-primary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   },
   {
     "slug": "million-voices",
@@ -238,6 +247,7 @@ const SONGS = [
     "duration": null,
     "priceNote": "לפי פנייה",
     "thumbGradient": "from-tertiary/40 to-primary/40",
-    "hidden": false
+    "hidden": false,
+    "featured": false
   }
 ];
